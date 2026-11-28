@@ -13,12 +13,17 @@ docker compose up --build     # first run seeds both databases
 
 On Apple Silicon virtualization setups affected by
 [`pyca/cryptography#14733`](https://github.com/pyca/cryptography/issues/14733),
-keep the patched default dependency set and opt into amd64 emulation for the
-two MySQL-backed services instead:
+keep the patched default dependency set and use OpenSSL's portable CPU paths
+for the two MySQL-backed services:
 
 ```bash
 docker compose -f docker-compose.yml -f docker-compose.arm64-cryptography-workaround.yml up --build
 ```
+
+The override sets `OPENSSL_armcap=0` before Python starts, avoiding unsupported
+ARM instructions when importing cryptography. It keeps the containers native
+arm64 and disables OpenSSL CPU acceleration in products and checkout. The
+profiling SDK remains enabled. No emulation or dependency downgrade is needed.
 
 | Component | URL |
 |-----------|-----|
@@ -45,16 +50,15 @@ fill in `.env` to see traces/metrics/logs. Faro is disabled until
   MySQL** and **→ shipping → PostgreSQL**.
 - **Continuous profiling (Pyroscope)**: each service starts the
   [Pyroscope Python SDK](https://grafana.com/docs/pyroscope/latest/configure-client/language-sdks/python/)
-  (`pyroscope-io`, a py-spy-derived in-process sampling CPU profiler) in
+  (`pyroscope-io` 1.4.0, with CPU and memory profiling enabled) in
   [`services/common/pyroscope_setup.py`](services/common/pyroscope_setup.py).
   Both gunicorn workers run the sampler and push under the same application
   name; Pyroscope aggregates them server-side, so flame graphs show the
   service, not individual processes.
   Profiling is opt-in via `PYROSCOPE_SERVER_ADDRESS` in `docker-compose.yml`
   (`x-pyroscope-env`); when it is unset the init logs one line and does nothing,
-  so consumers of the same images that don't configure profiling (e.g.
-  [`../k8s`](../k8s)) are unaffected. When enabled, the `pyroscope-otel` span
-  processor (added to the tracer provider in `otel_setup.py`) labels profile
+  so consumers of the same images that don't configure profiling are unaffected.
+  When enabled, the `pyroscope-otel` span processor in `otel_setup.py` labels CPU
   samples recorded during local root spans with `span_id`, `span_name`, and
   `trace_id`, linking traces to profiles ("Flame graph" tab on a span; uses the
   Tempo datasource's traces-to-profiles link, preconfigured in Grafana Cloud).
@@ -63,6 +67,9 @@ fill in `.env` to see traces/metrics/logs. Faro is disabled until
   `alloy:9999`) and forwarded to Grafana Cloud Profiles (`GCLOUD_PYROSCOPE_*` in
   `.env`). `PYROSCOPE_APPLICATION_NAME` matches the OTel service name so
   profiles and traces correlate on `service_name`.
+  To choose SDK CPU/memory profiling, OTel eBPF CPU profiling, or Alloy eBPF CPU
+  profiling, follow the [Python profiling guide](../profiling/README.md). The
+  eBPF Compose overrides disable the SDK and require a Linux Docker host.
 - All OTLP + Faro data flows through **Grafana Alloy** ([`alloy/config.alloy`](alloy/config.alloy))
   to Grafana Cloud (Tempo / Prometheus / Loki / Pyroscope).
 

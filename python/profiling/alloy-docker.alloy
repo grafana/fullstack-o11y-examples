@@ -1,0 +1,40 @@
+// Only profile the three opted-in Python services in this Compose project.
+discovery.docker "python" {
+  host = "unix:///var/run/docker.sock"
+  filter {
+    name   = "label"
+    values = ["pyroscope.io/profile=true", "com.docker.compose.project=bookstore-o11y-python"]
+  }
+}
+
+discovery.relabel "python" {
+  targets = discovery.docker.python.targets
+  rule {
+    source_labels = ["__meta_docker_container_label_pyroscope_io_service_name"]
+    target_label  = "service_name"
+  }
+  rule {
+    target_label = "namespace"
+    replacement  = "bookstore"
+  }
+}
+
+pyroscope.ebpf "python" {
+  targets     = discovery.relabel.python.output
+  forward_to  = [pyroscope.write.grafana_cloud.receiver]
+  sample_rate = 97
+}
+
+pyroscope.write "grafana_cloud" {
+  endpoint {
+    url = sys.env("GCLOUD_PYROSCOPE_URL")
+    basic_auth {
+      username = sys.env("GCLOUD_PYROSCOPE_USERNAME")
+      password = sys.env("GCLOUD_PYROSCOPE_PASSWORD")
+    }
+  }
+  external_labels = {
+    "environment" = sys.env("ASSERTS_ENV"),
+    "site"        = sys.env("ASSERTS_SITE"),
+  }
+}

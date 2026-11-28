@@ -1,0 +1,9 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: bookstore
+resources: [../common, collector.yaml, backend.yaml]
+configMapGenerator:
+  - name: python-otel-profiles-config
+    files: [config.yaml]
+  - name: python-otel-grafana-datasource
+    files: [profiles.yaml=grafana-datasource.yaml]

@@ -1,0 +1,67 @@
+# Local development backend for the experimental OTLP Profiles signal.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: profiles-pyroscope
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: profiles-pyroscope }
+  template:
+    metadata:
+      labels: { app: profiles-pyroscope }
+    spec:
+      containers:
+        - name: pyroscope
+          image: grafana/pyroscope:2.4.4
+          args: [-self-profiling.disable-push=true]
+          ports: [{ name: profiles, containerPort: 4040 }]
+          volumeMounts:
+            - { name: data, mountPath: /data }
+      volumes:
+        - name: data
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: profiles-pyroscope
+spec:
+  selector: { app: profiles-pyroscope }
+  ports: [{ name: profiles, port: 4040, targetPort: profiles }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: profiles-grafana
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: profiles-grafana }
+  template:
+    metadata:
+      labels: { app: profiles-grafana }
+    spec:
+      containers:
+        - name: grafana
+          image: grafana/grafana:13.3.2
+          env:
+            - { name: GF_AUTH_ANONYMOUS_ENABLED, value: "true" }
+            - { name: GF_AUTH_ANONYMOUS_ORG_ROLE, value: Editor }
+            - { name: GF_AUTH_DISABLE_LOGIN_FORM, value: "true" }
+          ports: [{ name: http, containerPort: 3000 }]
+          volumeMounts:
+            - name: datasource
+              mountPath: /etc/grafana/provisioning/datasources
+              readOnly: true
+      volumes:
+        - name: datasource
+          configMap: { name: python-otel-grafana-datasource }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: profiles-grafana
+spec:
+  selector: { app: profiles-grafana }
+  ports: [{ name: http, port: 3000, targetPort: http }]

@@ -1,0 +1,31 @@
+# Option C: add to docker-compose.yml on a Linux Docker host.
+services:
+  products:
+    environment:
+      PYROSCOPE_MODE: alloy-ebpf
+  checkout:
+    environment:
+      PYROSCOPE_MODE: alloy-ebpf
+  shipping:
+    environment:
+      PYROSCOPE_MODE: alloy-ebpf
+
+  python-profiler:
+    image: grafana/alloy:v1.22.0@sha256:9acc2529bc1edb7f5b2bd801dd8334ebc80c158e3a9e5526ecd7c9a273d43189
+    user: "0:0"
+    pid: host
+    privileged: true
+    command: [run, /etc/alloy/config.alloy]
+    volumes:
+      - ../profiling/alloy-docker.alloy:/etc/alloy/config.alloy:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - /sys/kernel:/sys/kernel:ro
+      - /proc:/proc:ro
+      - /lib/modules:/lib/modules:ro
+    environment:
+      GCLOUD_PYROSCOPE_URL: ${GCLOUD_PYROSCOPE_URL}
+      GCLOUD_PYROSCOPE_USERNAME: ${GCLOUD_PYROSCOPE_USERNAME}
+      GCLOUD_PYROSCOPE_PASSWORD: ${GCLOUD_PYROSCOPE_PASSWORD}
+      ASSERTS_ENV: ${ASSERTS_ENV:-dev}
+      ASSERTS_SITE: ${ASSERTS_SITE:-dev}
+    networks: [bookstore]

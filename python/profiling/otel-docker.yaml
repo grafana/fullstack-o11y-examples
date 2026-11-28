@@ -1,0 +1,17 @@
+receivers:
+  profiling:
+    samples_per_second: 97
+
+# The profiler reads OTEL_SERVICE_NAME and OTEL_RESOURCE_ATTRIBUTES from each
+# process. The application containers set these without exposing credentials.
+exporters:
+  otlp_grpc:
+    endpoint: ${env:PYROSCOPE_OTLP_ENDPOINT}
+    tls:
+      insecure: ${env:PYROSCOPE_OTLP_TLS_INSECURE}
+
+service:
+  pipelines:
+    profiles:
+      receivers: [profiling]
+      exporters: [otlp_grpc]

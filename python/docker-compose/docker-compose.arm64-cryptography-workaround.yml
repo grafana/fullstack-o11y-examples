@@ -1,10 +1,11 @@
 services:
   products:
     # Opt-in workaround for pyca/cryptography#14733 on Apple Silicon
-    # virtualization. Keeps the shared requirements on patched cryptography.
-    platform: linux/amd64
+    # VMs reporting unsupported ARM features. Use OpenSSL's portable paths.
+    environment:
+      OPENSSL_armcap: "0"
 
   checkout:
-    # Uses QEMU emulation; only enable when native arm64 workers SIGILL while
-    # importing cryptography.hazmat.bindings._rust.
-    platform: linux/amd64
+    # Keep native arm64 and patched cryptography; no QEMU build is needed.
+    environment:
+      OPENSSL_armcap: "0"

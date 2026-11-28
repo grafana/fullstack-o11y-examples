@@ -1,0 +1,45 @@
+discovery.kubernetes "python" {
+  role = "pod"
+  namespaces {
+    names = ["bookstore"]
+  }
+  selectors {
+    role  = "pod"
+    field = "spec.nodeName=" + sys.env("NODE_NAME")
+    label = "app in (products,checkout,shipping)"
+  }
+}
+
+discovery.relabel "python" {
+  targets = discovery.kubernetes.python.targets
+  rule {
+    source_labels = ["__meta_kubernetes_pod_container_name"]
+    regex         = "(products|checkout|shipping)"
+    target_label  = "service_name"
+    replacement   = "$1-service"
+  }
+  rule {
+    target_label = "namespace"
+    replacement  = "bookstore"
+  }
+}
+
+pyroscope.ebpf "python" {
+  targets     = discovery.relabel.python.output
+  forward_to  = [pyroscope.write.grafana_cloud.receiver]
+  sample_rate = 97
+}
+
+pyroscope.write "grafana_cloud" {
+  endpoint {
+    url = sys.env("GCLOUD_PYROSCOPE_URL")
+    basic_auth {
+      username = sys.env("GCLOUD_PYROSCOPE_USERNAME")
+      password = sys.env("GCLOUD_PYROSCOPE_PASSWORD")
+    }
+  }
+  external_labels = {
+    "environment" = sys.env("ASSERTS_ENV"),
+    "site"        = sys.env("ASSERTS_SITE"),
+  }
+}
