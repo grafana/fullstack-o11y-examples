@@ -6,8 +6,8 @@ receivers:
 # process. The application containers set these without exposing credentials.
 processors:
   # The receiver samples every process on the Docker host. Conditions that match
-  # drop the profile; processes without these variables have no service name, so
-  # host and unrelated container processes are dropped.
+  # drop the profile; processes with other or missing service names are dropped.
+  # Containers in another Compose project that use one of these three names pass.
   filter/bookstore:
     profile_conditions:
       - resource.attributes["service.name"] != "products-service" and resource.attributes["service.name"] != "checkout-service" and resource.attributes["service.name"] != "shipping-service"

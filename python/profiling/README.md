@@ -57,8 +57,11 @@ when containers are recreated.
 The OTel profiler samples every process on the Docker host, but its filter
 processor drops everything except `products-service`, `checkout-service`, and
 `shipping-service` (matched on `service.name` from the applications'
-`OTEL_SERVICE_NAME`) before export. Host processes and other containers never
-reach Pyroscope.
+`OTEL_SERVICE_NAME`) before export. Processes with other or missing service
+names are dropped. Containers in another Compose project that use one of these
+three names can also appear in Pyroscope; the Java example, for instance, sets
+`OTEL_SERVICE_NAME=products-service`, so its profiles pass this filter when both
+stacks run on the same host.
 It does not use the third-party Docker-to-Kubernetes metadata shim from the
 upstream Docker example.
 
