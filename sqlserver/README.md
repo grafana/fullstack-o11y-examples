@@ -38,11 +38,40 @@ password placeholders require passwords without single quotes:
    database monitoring logins the permissions they need.
 2. `bookstore.sql`: create and seed the catalog, customers, and orders.
 3. `shipping.sql`: create and seed warehouses and shipments.
-4. `verify.sql`: check the schema and Query Store configuration.
+4. Reconnect as `db-o11y` and run `verify.sql`: check server permissions, schema
+   access, and Query Store. With `sqlcmd`, use `-b` to return a failing exit code
+   when the script reports a missing server permission.
 
 The seed scripts initialize fresh databases; they do not migrate data between
 engines. Use the application login for services and the monitoring login for
 Alloy. Keep credentials out of version control.
+
+### Repair an existing monitoring login
+
+If Alloy reports `VIEW SERVER PERFORMANCE STATE permission was denied`, the
+monitoring login is missing a server-level grant. Database-level Query Store
+permissions do not grant access to the server metrics DMVs.
+
+Connect as the RDS master login and run this on the monitored instance:
+
+```sql
+USE [master];
+GO
+GRANT VIEW SERVER STATE TO [db-o11y];
+GO
+```
+
+RDS master logins can delegate `VIEW SERVER STATE`. This permission also
+includes `VIEW SERVER PERFORMANCE STATE` on SQL Server 2022+, where attempting
+to grant the latter directly can fail with error 4613. The same grant works on
+SQL Server 2019. Run it once per instance, then reconnect as `db-o11y` and run
+`sqlserver/verify.sql`. Expect `can_collect_server_metrics = 1`; error 51000
+identifies a missing server grant. The database permission checks should show
+at least one state permission as `1` in both bookstore and shipping.
+
+The repair preserves login passwords and application permissions. Alloy uses
+the grant on subsequent collection attempts. Rebuilding containers does not
+apply SQL permissions to RDS.
 
 ## Docker Compose
 
