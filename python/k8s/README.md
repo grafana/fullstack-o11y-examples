@@ -48,6 +48,16 @@ Access the storefront:
 kubectl -n bookstore port-forward svc/frontend 8080:80   # http://localhost:8080
 ```
 
+## Optional Python profiling
+
+The [Python profiling guide](../profiling/README.md#kubernetes) provides three
+choices: SDK CPU and memory profiles through an Alloy receiver, CPU profiles
+from the OpenTelemetry eBPF profiler, or CPU profiles from Alloy eBPF. Install
+one collector configuration and set `PYROSCOPE_MODE` on the backend Deployments.
+The eBPF collectors run as privileged DaemonSets on Linux nodes. These optional
+resources also work with the SQL Server Python variant without changing its
+images or database settings.
+
 ## Notes
 
 - `mysql/configmap-init.yaml` and `postgres/configmap-init.yaml` and

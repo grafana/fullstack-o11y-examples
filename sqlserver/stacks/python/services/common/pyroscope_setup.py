@@ -1,11 +1,11 @@
 """Optional Pyroscope continuous profiling for the bookstore services.
 
-Starts the Pyroscope sampling CPU profiler (``pyroscope-io``, a py-spy-derived
-sampler running in-process) pushing profiles to Grafana Alloy. Profiling is
-strictly opt-in: when ``PYROSCOPE_SERVER_ADDRESS`` is unset or empty this module
-logs one line and does nothing, so other consumers of the same images that don't
-configure profiling (e.g. python/k8s) are unaffected.
+The SDK pushes CPU and memory profiles to Alloy. The eBPF modes leave the SDK
+disabled and collect CPU profiles outside the application. An unset or empty
+``PYROSCOPE_SERVER_ADDRESS`` also disables the SDK. Call after the last fork;
+the Gunicorn commands intentionally omit --preload.
 """
+
 import atexit
 import logging
 import os
@@ -25,7 +25,12 @@ def _parse_labels() -> dict:
 
 
 def configure_profiling(service_name: str) -> bool:
-    """Start the Pyroscope sampler; returns True only when profiling is enabled."""
+    """Start CPU/memory SDK profiling; return whether to install its span processor."""
+    mode = os.environ.get("PYROSCOPE_MODE", "sdk")
+    if mode not in ("sdk", "otel-ebpf", "alloy-ebpf"):
+        raise ValueError("PYROSCOPE_MODE must be sdk, otel-ebpf, or alloy-ebpf")
+    if mode != "sdk":
+        return False
     server_address = os.environ.get("PYROSCOPE_SERVER_ADDRESS", "")
     if not server_address:
         logger.info("PYROSCOPE_SERVER_ADDRESS not set; continuous profiling disabled")
@@ -39,6 +44,7 @@ def configure_profiling(service_name: str) -> bool:
     pyroscope.configure(
         application_name=os.environ.get("PYROSCOPE_APPLICATION_NAME", service_name),
         server_address=server_address,
+        mem_enabled=True,
         tags=_parse_labels(),
     )
     # Flush the in-flight profile when the worker exits.

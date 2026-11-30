@@ -20,6 +20,7 @@ spec:
           ports: [{ containerPort: 8001 }]
           env:
             - { name: SERVICE_PORT, value: "8001" }
+            - { name: OTEL_SERVICE_NAME, value: products-service }
             - name: ASSERTS_ENV
               valueFrom: { configMapKeyRef: { name: bookstore-config, key: ASSERTS_ENV } }
             - name: ASSERTS_SITE
@@ -65,6 +66,7 @@ spec:
           ports: [{ containerPort: 8002 }]
           env:
             - { name: SERVICE_PORT, value: "8002" }
+            - { name: OTEL_SERVICE_NAME, value: checkout-service }
             - name: ASSERTS_ENV
               valueFrom: { configMapKeyRef: { name: bookstore-config, key: ASSERTS_ENV } }
             - name: ASSERTS_SITE
@@ -110,6 +112,7 @@ spec:
           ports: [{ containerPort: 8003 }]
           env:
             - { name: SERVICE_PORT, value: "8003" }
+            - { name: OTEL_SERVICE_NAME, value: shipping-service }
             - name: ASSERTS_ENV
               valueFrom: { configMapKeyRef: { name: bookstore-config, key: ASSERTS_ENV } }
             - name: ASSERTS_SITE

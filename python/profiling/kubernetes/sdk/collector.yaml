@@ -1,0 +1,35 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: python-profile-receiver
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: python-profile-receiver }
+  template:
+    metadata:
+      labels: { app: python-profile-receiver }
+    spec:
+      containers:
+        - name: alloy
+          image: grafana/alloy:v1.22.0@sha256:9acc2529bc1edb7f5b2bd801dd8334ebc80c158e3a9e5526ecd7c9a273d43189
+          args: [run, --server.http.listen-addr=0.0.0.0:12345, /etc/alloy/config.alloy]
+          envFrom:
+            - secretRef: { name: grafana-cloud }
+            - configMapRef: { name: bookstore-config }
+          ports: [{ name: profiles, containerPort: 9999 }]
+          readinessProbe:
+            httpGet: { path: /-/ready, port: 12345 }
+          volumeMounts:
+            - { name: config, mountPath: /etc/alloy }
+      volumes:
+        - name: config
+          configMap: { name: python-sdk-profiles-config }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: python-profile-receiver
+spec:
+  selector: { app: python-profile-receiver }
+  ports: [{ name: profiles, port: 9999, targetPort: profiles }]

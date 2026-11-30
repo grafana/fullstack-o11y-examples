@@ -1,0 +1,15 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: bookstore
+resources: [../common, collector.yaml, backend.yaml]
+configMapGenerator:
+  - name: python-otel-profiles-config
+    files: [config.yaml]
+  - name: python-otel-grafana-datasource
+    files: [profiles.yaml=grafana-datasource.yaml]
+# Image built from ../../otel-collector. Replace newName with your registry path
+# (see the README); the manifest has no published image to pull.
+images:
+  - name: bookstore-otel-ebpf-profiler
+    newName: bookstore-otel-ebpf-profiler
+    newTag: 0.166.0
