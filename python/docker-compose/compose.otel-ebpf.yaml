@@ -11,7 +11,9 @@ services:
       PYROSCOPE_MODE: otel-ebpf
 
   python-profiler:
-    image: otel/opentelemetry-collector-ebpf-profiler:0.166.0
+    image: bookstore-otel-ebpf-profiler:0.166.0
+    build:
+      context: ../profiling/otel-collector
     pid: host
     privileged: true
     command:

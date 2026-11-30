@@ -1,0 +1,28 @@
+# Upstream otelcol-ebpf-profiler 0.166.0 components, reduced to what the
+# bookstore examples use, plus filterprocessor so unrelated profiles are dropped
+# before export. Based on:
+# https://github.com/open-telemetry/opentelemetry-collector-releases/tree/main/distributions/otelcol-ebpf-profiler
+dist:
+  module: bookstore.example/otelcol-ebpf-profiler-filtered
+  name: otelcol-ebpf-profiler
+  description: OpenTelemetry eBPF profiler with profile filtering
+  version: 0.166.0
+  output_path: ./_build
+
+exporters:
+  - gomod: go.opentelemetry.io/collector/exporter/debugexporter v0.166.0
+  - gomod: go.opentelemetry.io/collector/exporter/otlpexporter v0.166.0
+
+processors:
+  - gomod: go.opentelemetry.io/collector/processor/batchprocessor v0.166.0
+  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/processor/k8sattributesprocessor v1.5.0
+  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/processor/filterprocessor v0.166.0
+
+receivers:
+  - gomod: go.opentelemetry.io/ebpf-profiler v0.0.202645
+    import: go.opentelemetry.io/ebpf-profiler/collector
+
+providers:
+  - gomod: go.opentelemetry.io/collector/confmap/provider/envprovider v1.72.0
+  - gomod: go.opentelemetry.io/collector/confmap/provider/fileprovider v1.72.0
+  - gomod: go.opentelemetry.io/collector/confmap/provider/yamlprovider v1.72.0

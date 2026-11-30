@@ -8,7 +8,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 PROFILING = ROOT / "python/profiling"
 ALLOY = "grafana/alloy:v1.22.0@sha256:9acc2529bc1edb7f5b2bd801dd8334ebc80c158e3a9e5526ecd7c9a273d43189"
-OTEL = "otel/opentelemetry-collector-ebpf-profiler:0.166.0"
+OTEL = "bookstore-otel-ebpf-profiler:0.166.0"
 
 
 def validate_alloy():
@@ -52,6 +52,10 @@ def validate_alloy():
 
 
 def validate_otel():
+    subprocess.run(
+        ["docker", "build", "-q", "-t", OTEL, str(PROFILING / "otel-collector")],
+        check=True,
+    )
     paths = [
         PROFILING / "otel-docker.yaml",
         PROFILING / "kubernetes/otel-ebpf/config.yaml",

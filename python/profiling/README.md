@@ -46,15 +46,19 @@ docker compose -f docker-compose.yml -f compose.otel-ebpf.yaml \
 ```
 
 This selects `PYROSCOPE_MODE=otel-ebpf`, disables the in-process SDK, and starts
-the pinned OTel profiler, Pyroscope 2.4.4, and Grafana 13.3.2. Open
+the OTel profiler (built from [`otel-collector/`](otel-collector/Dockerfile), the
+upstream 0.166.0 profiler plus a filter processor), Pyroscope 2.4.4, and Grafana
+13.3.2. Open
 <http://localhost:3001/explore> and select **Python OTel Profiles**. These local
 profiles are separate from Grafana Cloud. Pyroscope is bound to loopback port
 4040 and Grafana to loopback port 3001; the Compose profile data volume persists
 when containers are recreated.
 
-The OTel profiler collects system-wide CPU profiles. It reads the applications'
-`OTEL_SERVICE_NAME` and `OTEL_RESOURCE_ATTRIBUTES`, so filter by
-`products-service`, `checkout-service`, or `shipping-service` when querying.
+The OTel profiler samples every process on the Docker host, but its filter
+processor drops everything except `products-service`, `checkout-service`, and
+`shipping-service` (matched on `service.name` from the applications'
+`OTEL_SERVICE_NAME`) before export. Host processes and other containers never
+reach Pyroscope.
 It does not use the third-party Docker-to-Kubernetes metadata shim from the
 upstream Docker example.
 
@@ -142,16 +146,33 @@ PID namespace or privileged collector is needed for this option.
 
 ### B. OpenTelemetry eBPF CPU profiles
 
+The filter needs a collector image with the filter processor, which the
+published profiler image lacks. Build it from
+[`otel-collector/`](otel-collector/Dockerfile) and push it to a registry your
+nodes can pull from, then point Kustomize at it. Grafana requires a login; its
+admin password comes from a Secret you create (nothing is committed):
+
 ```bash
+IMAGE=<your-registry>/bookstore-otel-ebpf-profiler:0.166.0
+docker build -t "$IMAGE" python/profiling/otel-collector && docker push "$IMAGE"
+(cd python/profiling/kubernetes/otel-ebpf && \
+  kustomize edit set image "bookstore-otel-ebpf-profiler=$IMAGE")
+kubectl -n bookstore create secret generic profiles-grafana-admin \
+  --from-literal=password="$(openssl rand -base64 24)"
 kubectl apply -k python/profiling/kubernetes/otel-ebpf
 kubectl -n bookstore set env deployment/products deployment/checkout deployment/shipping \
   PYROSCOPE_MODE=otel-ebpf
 kubectl -n bookstore port-forward svc/profiles-grafana 3001:3000
 ```
 
-Open <http://localhost:3001/explore> and select **Python OTel Profiles**. The
-DaemonSet runs on Linux nodes, enriches profiles with pod/container/deployment
-metadata, and exports to the included Pyroscope Service. Its namespace Role
+Open <http://localhost:3001/explore>, sign in as `admin` with the password from
+the Secret created below, and select **Python OTel Profiles**. The DaemonSet
+runs on Linux nodes, enriches profiles with pod/container/deployment metadata,
+and exports to the included Pyroscope Service. The eBPF receiver samples every
+process on the node, so the collector's filter processor drops profiles unless
+they come from the `products`, `checkout`, or `shipping` Deployments in the
+`bookstore` namespace; workloads in other namespaces and host processes never
+reach Pyroscope. Its namespace Role
 grants pod and ReplicaSet discovery. The local Kubernetes backend uses
 `emptyDir`: profile data is lost when its pod is replaced. This is a demo
 backend, not a persistent production installation.
@@ -194,8 +215,9 @@ python python/tests/validate_profiling.py
 python python/tests/smoke_sdk_profiles.py
 ```
 
-The unit/configuration tests render all three modes. The validator runs the
-pinned Alloy and OTel binaries without host privileges or network access. The
+The unit/configuration tests render all three modes. The validator builds the filtering
+collector image and runs it and the pinned Alloy binary without host privileges
+or network access (this checks config and filter syntax, not live filtering). The
 14-second SDK smoke test generates synthetic allocations and verifies actual
 CPU and all four memory profile sample types against a loopback receiver.
 Live eBPF collection additionally requires a compatible Linux host/node.

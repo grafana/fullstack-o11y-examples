@@ -5,6 +5,8 @@ import subprocess
 import unittest
 from pathlib import Path
 
+import yaml
+
 ROOT = Path(__file__).resolve().parents[2]
 STACK = ROOT / "python/docker-compose"
 
@@ -88,12 +90,23 @@ class ProfilingComposeTests(unittest.TestCase):
             self.assertEqual(
                 services[name]["environment"]["PYROSCOPE_MODE"], "otel-ebpf"
             )
-        self.assertIn(
-            "opentelemetry-collector-ebpf-profiler",
-            services["python-profiler"]["image"],
-        )
+        profiler = services["python-profiler"]
+        self.assertIn("otel-ebpf-profiler", profiler["image"])
+        self.assertIn("otel-collector", profiler["build"]["context"])
         self.assertIn("profiles-pyroscope", services)
         self.assertIn("profiles-grafana", services)
+
+    def test_otel_config_drops_profiles_outside_the_bookstore_services(self):
+        config = yaml.safe_load((ROOT / "python/profiling/otel-docker.yaml").read_text())
+        self.assertEqual(
+            config["service"]["pipelines"]["profiles"]["processors"],
+            ["filter/bookstore"],
+        )
+        conditions = config["processors"]["filter/bookstore"][
+            "profile_conditions"
+        ]
+        for name in ("products", "checkout", "shipping"):
+            self.assertTrue(any(f'"{name}-service"' in item for item in conditions))
 
     def test_arm64_crypto_workaround_uses_native_openssl_fallback(self):
         services = self.render(

@@ -19,6 +19,14 @@ processors:
           - from: resource_attribute
             name: container.id
 
+  # The receiver samples every process on the node. Conditions that match drop
+  # the profile, and profiles without Kubernetes metadata (host processes) have
+  # no deployment name, so they are dropped as well.
+  filter/bookstore:
+    profile_conditions:
+      - resource.attributes["k8s.namespace.name"] != "bookstore"
+      - resource.attributes["k8s.deployment.name"] != "products" and resource.attributes["k8s.deployment.name"] != "checkout" and resource.attributes["k8s.deployment.name"] != "shipping"
+
 exporters:
   otlp_grpc:
     endpoint: ${env:PYROSCOPE_OTLP_ENDPOINT}
@@ -29,5 +37,5 @@ service:
   pipelines:
     profiles:
       receivers: [profiling]
-      processors: [k8s_attributes/profiles]
+      processors: [k8s_attributes/profiles, filter/bookstore]
       exporters: [otlp_grpc]

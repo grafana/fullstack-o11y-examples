@@ -46,9 +46,10 @@ spec:
         - name: grafana
           image: grafana/grafana:13.3.2
           env:
-            - { name: GF_AUTH_ANONYMOUS_ENABLED, value: "true" }
-            - { name: GF_AUTH_ANONYMOUS_ORG_ROLE, value: Editor }
-            - { name: GF_AUTH_DISABLE_LOGIN_FORM, value: "true" }
+            - { name: GF_AUTH_ANONYMOUS_ENABLED, value: "false" }
+            - name: GF_SECURITY_ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: profiles-grafana-admin, key: password }
           ports: [{ name: http, containerPort: 3000 }]
           volumeMounts:
             - name: datasource

@@ -7,3 +7,9 @@ configMapGenerator:
     files: [config.yaml]
   - name: python-otel-grafana-datasource
     files: [profiles.yaml=grafana-datasource.yaml]
+# Image built from ../../otel-collector. Replace newName with your registry path
+# (see the README); the manifest has no published image to pull.
+images:
+  - name: bookstore-otel-ebpf-profiler
+    newName: bookstore-otel-ebpf-profiler
+    newTag: 0.166.0

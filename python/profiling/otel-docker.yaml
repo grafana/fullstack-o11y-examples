@@ -4,6 +4,14 @@ receivers:
 
 # The profiler reads OTEL_SERVICE_NAME and OTEL_RESOURCE_ATTRIBUTES from each
 # process. The application containers set these without exposing credentials.
+processors:
+  # The receiver samples every process on the Docker host. Conditions that match
+  # drop the profile; processes without these variables have no service name, so
+  # host and unrelated container processes are dropped.
+  filter/bookstore:
+    profile_conditions:
+      - resource.attributes["service.name"] != "products-service" and resource.attributes["service.name"] != "checkout-service" and resource.attributes["service.name"] != "shipping-service"
+
 exporters:
   otlp_grpc:
     endpoint: ${env:PYROSCOPE_OTLP_ENDPOINT}
@@ -14,4 +22,5 @@ service:
   pipelines:
     profiles:
       receivers: [profiling]
+      processors: [filter/bookstore]
       exporters: [otlp_grpc]

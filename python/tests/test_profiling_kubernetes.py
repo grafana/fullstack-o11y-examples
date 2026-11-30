@@ -43,14 +43,40 @@ class ProfilingKubernetesTests(unittest.TestCase):
         daemon = next(item for item in resources if item["kind"] == "DaemonSet")
         pod = daemon["spec"]["template"]["spec"]
         self.assertTrue(pod["hostPID"])
-        self.assertIn(
-            "opentelemetry-collector-ebpf-profiler", pod["containers"][0]["image"]
-        )
+        self.assertIn("otel-ebpf-profiler", pod["containers"][0]["image"])
         names = {
             item["metadata"]["name"] for item in resources if item["kind"] == "Service"
         }
         self.assertIn("profiles-pyroscope", names)
         self.assertIn("profiles-grafana", names)
+
+    def test_otel_profiles_are_filtered_and_grafana_requires_login(self):
+        config = yaml.safe_load(
+            (OVERLAYS / "otel-ebpf/config.yaml").read_text()
+        )
+        pipeline = config["service"]["pipelines"]["profiles"]
+        self.assertEqual(
+            pipeline["processors"], ["k8s_attributes/profiles", "filter/bookstore"]
+        )
+        conditions = config["processors"]["filter/bookstore"][
+            "profile_conditions"
+        ]
+        self.assertTrue(any('"bookstore"' in item for item in conditions))
+        for name in ("products", "checkout", "shipping"):
+            self.assertTrue(any(f'"{name}"' in item for item in conditions))
+        grafana = next(
+            item
+            for item in self.render("otel-ebpf")
+            if item["kind"] == "Deployment"
+            and item["metadata"]["name"] == "profiles-grafana"
+        )
+        env = {
+            item["name"]: item
+            for item in grafana["spec"]["template"]["spec"]["containers"][0]["env"]
+        }
+        self.assertEqual(env["GF_AUTH_ANONYMOUS_ENABLED"]["value"], "false")
+        self.assertNotIn("GF_AUTH_DISABLE_LOGIN_FORM", env)
+        self.assertIn("secretKeyRef", env["GF_SECURITY_ADMIN_PASSWORD"]["valueFrom"])
 
 
 if __name__ == "__main__":
