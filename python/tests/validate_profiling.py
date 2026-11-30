@@ -36,6 +36,7 @@ def validate_alloy():
         "ASSERTS_ENV": "test",
         "ASSERTS_SITE": "test",
         "NODE_NAME": "test-node",
+        "COMPOSE_PROJECT_NAME": "validation",
     }
     for key, value in values.items():
         command.extend(["-e", f"{key}={value}"])

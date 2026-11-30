@@ -1,9 +1,10 @@
 // Only profile the three opted-in Python services in this Compose project.
+// COMPOSE_PROJECT_NAME is the effective project name, including any `-p` override.
 discovery.docker "python" {
   host = "unix:///var/run/docker.sock"
   filter {
     name   = "label"
-    values = ["pyroscope.io/profile=true", "com.docker.compose.project=bookstore-o11y-python"]
+    values = ["pyroscope.io/profile=true", "com.docker.compose.project=" + sys.env("COMPOSE_PROJECT_NAME")]
   }
 }
 

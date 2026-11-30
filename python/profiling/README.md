@@ -78,7 +78,8 @@ docker compose -f docker-compose.yml -f compose.alloy-ebpf.yaml \
 
 This selects `PYROSCOPE_MODE=alloy-ebpf`, disables the SDK, and starts a dedicated
 Alloy profiler. Docker discovery selects only the three opted-in backends in
-the `bookstore-o11y-python` Compose project. Their container labels set
+the active Compose project (`bookstore-o11y-python` by default, or the `-p` /
+`COMPOSE_PROJECT_NAME` value you launch with). Their container labels set
 `service_name` to match their trace service names. Profiles go to Grafana Cloud
 using the existing `GCLOUD_PYROSCOPE_*` settings.
 

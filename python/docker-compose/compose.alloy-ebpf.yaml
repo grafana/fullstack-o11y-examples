@@ -28,4 +28,6 @@ services:
       GCLOUD_PYROSCOPE_PASSWORD: ${GCLOUD_PYROSCOPE_PASSWORD}
       ASSERTS_ENV: ${ASSERTS_ENV:-dev}
       ASSERTS_SITE: ${ASSERTS_SITE:-dev}
+      # Effective project name (honors `-p` and COMPOSE_PROJECT_NAME).
+      COMPOSE_PROJECT_NAME: ${COMPOSE_PROJECT_NAME}
     networks: [bookstore]

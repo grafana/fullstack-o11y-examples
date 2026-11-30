@@ -50,6 +50,38 @@ class ProfilingComposeTests(unittest.TestCase):
         self.assertEqual(services["python-profiler"]["pid"], "host")
         self.assertTrue(services["python-profiler"]["privileged"])
 
+    def test_alloy_discovery_follows_the_effective_project_name(self):
+        config = (ROOT / "python/profiling/alloy-docker.alloy").read_text()
+        self.assertIn('sys.env("COMPOSE_PROJECT_NAME")', config)
+        self.assertNotIn("bookstore-o11y-python", config)
+        result = subprocess.run(
+            [
+                "docker",
+                "compose",
+                "--env-file",
+                "/dev/null",
+                "--project-directory",
+                str(STACK),
+                "-p",
+                "bookstore-review",
+                "-f",
+                str(STACK / "docker-compose.yml"),
+                "-f",
+                str(STACK / "compose.alloy-ebpf.yaml"),
+                "config",
+                "--format",
+                "json",
+            ],
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        profiler = json.loads(result.stdout)["services"]["python-profiler"]
+        self.assertEqual(
+            profiler["environment"]["COMPOSE_PROJECT_NAME"], "bookstore-review"
+        )
+
     def test_otel_mode_uses_a_separate_profiles_collector(self):
         services = self.render("otel-ebpf")
         for name in ("products", "checkout", "shipping"):
