@@ -1,0 +1,55 @@
+# Option B: add to docker-compose.yml on a Linux Docker host.
+services:
+  products:
+    environment:
+      PYROSCOPE_MODE: otel-ebpf
+  checkout:
+    environment:
+      PYROSCOPE_MODE: otel-ebpf
+  shipping:
+    environment:
+      PYROSCOPE_MODE: otel-ebpf
+
+  python-profiler:
+    image: bookstore-otel-ebpf-profiler:0.166.0
+    build:
+      context: ../profiling/otel-collector
+    pid: host
+    privileged: true
+    command:
+      - --config=/etc/otel/config.yaml
+      - --feature-gates=service.profilesSupport
+    volumes:
+      - ../profiling/otel-docker.yaml:/etc/otel/config.yaml:ro
+      - /sys/kernel:/sys/kernel:ro
+      - /sys/fs/cgroup:/sys/fs/cgroup:ro
+      - /proc:/proc:ro
+      - /lib/modules:/lib/modules:ro
+    environment:
+      PYROSCOPE_OTLP_ENDPOINT: ${PYROSCOPE_OTLP_ENDPOINT:-profiles-pyroscope:4040}
+      PYROSCOPE_OTLP_TLS_INSECURE: ${PYROSCOPE_OTLP_TLS_INSECURE:-true}
+    depends_on: [profiles-pyroscope]
+    networks: [bookstore]
+
+  profiles-pyroscope:
+    image: grafana/pyroscope:2.4.4
+    command: [-self-profiling.disable-push=true]
+    volumes:
+      - profiles_data:/data
+    ports: ["127.0.0.1:4040:4040"]
+    networks: [bookstore]
+
+  profiles-grafana:
+    image: grafana/grafana:13.3.2
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Editor
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+    volumes:
+      - ../profiling/grafana-datasource.yaml:/etc/grafana/provisioning/datasources/profiles.yaml:ro
+    ports: ["127.0.0.1:3001:3000"]
+    depends_on: [profiles-pyroscope]
+    networks: [bookstore]
+
+volumes:
+  profiles_data:

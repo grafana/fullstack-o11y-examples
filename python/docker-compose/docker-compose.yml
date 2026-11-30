@@ -2,10 +2,11 @@ name: bookstore-o11y-python
 
 # Continuous profiling, shared by all three Python services. Setting
 # PYROSCOPE_SERVER_ADDRESS makes services/common/pyroscope_setup.py start the
-# Pyroscope CPU sampler, which pushes profiles to Alloy → Grafana Cloud. Enabled
+# Pyroscope CPU and memory samplers, which push to Alloy → Grafana Cloud. Enabled
 # here rather than baked into the images so other consumers of the same
 # Dockerfiles (python/k8s) opt in explicitly.
 x-pyroscope-env: &pyroscope_env
+  PYROSCOPE_MODE: sdk
   PYROSCOPE_SERVER_ADDRESS: http://alloy:9999
   PYROSCOPE_LABELS: namespace=bookstore
 
@@ -109,6 +110,9 @@ services:
     networks: [bookstore]
 
   products:
+    labels:
+      pyroscope.io/profile: "true"
+      pyroscope.io/service_name: products-service
     build:
       context: ./services
       dockerfile: products/Dockerfile
@@ -118,6 +122,7 @@ services:
     environment: &mysql_svc_env
       <<: *pyroscope_env
       SERVICE_PORT: 8001
+      OTEL_SERVICE_NAME: products-service
       MYSQL_HOST: mysql
       MYSQL_PORT: 3306
       MYSQL_DATABASE: ${MYSQL_DATABASE}
@@ -135,6 +140,9 @@ services:
     networks: [bookstore]
 
   checkout:
+    labels:
+      pyroscope.io/profile: "true"
+      pyroscope.io/service_name: checkout-service
     build:
       context: ./services
       dockerfile: checkout/Dockerfile
@@ -144,6 +152,7 @@ services:
     environment:
       <<: *mysql_svc_env
       SERVICE_PORT: 8002
+      OTEL_SERVICE_NAME: checkout-service
       SHIPPING_URL: http://shipping:8003
       # PYROSCOPE_SERVER_ADDRESS is inherited via the anchors above; only the
       # per-service app name needs overriding.
@@ -155,6 +164,9 @@ services:
     networks: [bookstore]
 
   shipping:
+    labels:
+      pyroscope.io/profile: "true"
+      pyroscope.io/service_name: shipping-service
     build:
       context: ./services
       dockerfile: shipping/Dockerfile
@@ -164,6 +176,7 @@ services:
     environment:
       <<: *pyroscope_env
       SERVICE_PORT: 8003
+      OTEL_SERVICE_NAME: shipping-service
       POSTGRES_HOST: postgres
       POSTGRES_PORT: 5432
       POSTGRES_DB: ${POSTGRES_DB}

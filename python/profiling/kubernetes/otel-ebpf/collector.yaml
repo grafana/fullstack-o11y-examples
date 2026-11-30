@@ -1,0 +1,45 @@
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: python-profiler
+spec:
+  selector:
+    matchLabels: { app: python-profiler }
+  template:
+    metadata:
+      labels: { app: python-profiler }
+    spec:
+      serviceAccountName: python-profiler
+      hostPID: true
+      nodeSelector: { kubernetes.io/os: linux }
+      tolerations: [{ operator: Exists }]
+      containers:
+        - name: profiler
+          image: bookstore-otel-ebpf-profiler:0.166.0
+          args:
+            - --config=/etc/otel/config.yaml
+            - --feature-gates=service.profilesSupport
+          securityContext: { privileged: true, runAsUser: 0 }
+          env:
+            - { name: PYROSCOPE_OTLP_ENDPOINT, value: "profiles-pyroscope:4040" }
+            - { name: PYROSCOPE_OTLP_TLS_INSECURE, value: "true" }
+          resources:
+            requests: { cpu: 200m, memory: 256Mi }
+            limits: { cpu: "1", memory: 1Gi }
+          volumeMounts:
+            - { name: config, mountPath: /etc/otel, readOnly: true }
+            - { name: proc, mountPath: /proc, readOnly: true }
+            - { name: kernel, mountPath: /sys/kernel, readOnly: true }
+            - { name: cgroup, mountPath: /sys/fs/cgroup, readOnly: true }
+            - { name: modules, mountPath: /lib/modules, readOnly: true }
+      volumes:
+        - name: config
+          configMap: { name: python-otel-profiles-config }
+        - name: proc
+          hostPath: { path: /proc, type: Directory }
+        - name: kernel
+          hostPath: { path: /sys/kernel, type: Directory }
+        - name: cgroup
+          hostPath: { path: /sys/fs/cgroup, type: Directory }
+        - name: modules
+          hostPath: { path: /lib/modules, type: Directory }

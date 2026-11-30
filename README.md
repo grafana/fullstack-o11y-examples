@@ -70,6 +70,10 @@ docker compose up --build
 
 Run one language at a time — every stack binds the same host ports (8080, 8001–8003, 3306, 5432).
 
+For Python CPU and memory profiles with the SDK, or CPU profiles with OTel eBPF
+or Alloy eBPF, see the [profiling options](python/profiling/README.md) for Compose
+and Kubernetes.
+
 ## Demonstration
 
 **Prerequisites / assumptions:** you've configured `.env` to point to your Grafana

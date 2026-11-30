@@ -127,7 +127,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version: "22"
       # No lockfiles are committed, so use `npm install` (not `npm ci`).
@@ -183,5 +183,9 @@ jobs:
           python-version: "3.12"
       - run: python -m pip install -r sqlserver/tests/requirements.txt
       - run: python -m unittest discover -s sqlserver/tests -p 'test_*.py'
+      - run: python -m unittest discover -s python/tests -p 'test_*.py'
       - run: node --test sqlserver/tests/sqlserver-node.test.js
       - run: python sqlserver/tests/validate_alloy.py
+      - run: python python/tests/validate_profiling.py
+      - run: python -m pip install pyroscope-io==1.4.0
+      - run: python python/tests/smoke_sdk_profiles.py
