@@ -24,6 +24,12 @@ IF SUSER_ID(N'db-o11y') IS NULL
   EXEC(N'CREATE LOGIN [db-o11y] WITH PASSWORD = N''$(Dbo11yLoginPassword)''');
 GO
 
+-- RDS master logins can delegate VIEW SERVER STATE. On SQL Server 2022+, this
+-- also grants VIEW SERVER PERFORMANCE STATE; a direct grant of that child
+-- permission can fail with error 4613 on RDS. Database grants alone are insufficient.
+GRANT VIEW SERVER STATE TO [db-o11y];
+GO
+
 USE [bookstore];
 GO
 IF USER_ID(N'bookstore_app') IS NULL CREATE USER [bookstore_app] FOR LOGIN [bookstore_app];
