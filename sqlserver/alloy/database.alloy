@@ -2,7 +2,14 @@
 database_observability.sql_server "sqlserver_DATABASE" {
   data_source_name   = sys.env("MSSQL_DATABASE_UPPER_DSN")
   forward_to        = [loki.relabel.sqlserver_DATABASE.receiver]
-  disable_collectors = ["query_samples"]
+  query_samples {
+    // Redact SQL literals before sending query samples to Grafana Cloud Loki.
+    disable_query_redaction = false
+    collect_interval        = "1s"  // default 10s; shorter = more polls
+    wait_event_min_duration = "0s"  // default 1ms; keep every wait the demo queries produce
+    max_samples_per_query   = 20    // default 5 per (database, query_hash) per cycle; 0 = no limit
+    max_samples_per_collect = 200   // default 50 total per cycle; 0 = no limit
+  }
   cloud_provider {
     aws {
       arn = sys.env("RDS_ARN")
