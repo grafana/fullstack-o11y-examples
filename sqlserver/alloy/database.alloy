@@ -5,6 +5,10 @@ database_observability.sql_server "sqlserver_DATABASE" {
   query_samples {
     // Send full SQL text, including literal parameter values.
     disable_query_redaction = true
+    collect_interval        = "1s"  // default 10s; shorter = more polls
+    wait_event_min_duration = "0s"  // default 1ms; keep every wait the demo queries produce
+    max_samples_per_query   = 20    // default 5 per (database, query_hash) per cycle; 0 = no limit
+    max_samples_per_collect = 200   // default 50 total per cycle; 0 = no limit
   }
   cloud_provider {
     aws {
