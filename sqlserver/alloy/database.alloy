@@ -2,6 +2,10 @@
 database_observability.sql_server "sqlserver_DATABASE" {
   data_source_name   = sys.env("MSSQL_DATABASE_UPPER_DSN")
   forward_to        = [loki.relabel.sqlserver_DATABASE.receiver]
+  query_samples {
+    // Send full SQL text, including literal parameter values.
+    disable_query_redaction = true
+  }
   cloud_provider {
     aws {
       arn = sys.env("RDS_ARN")
