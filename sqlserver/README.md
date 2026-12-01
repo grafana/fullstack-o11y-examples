@@ -217,15 +217,36 @@ login; they change no data.
   Or run it in one command with `blocking.sh`, which holds the lock for the
   given number of seconds (default 30) and starts three sessions that wait on
   it. Pass the application login in `MSSQL_HOST`, `MSSQL_USER`, and
-  `MSSQL_PASSWORD`, for example through `op run`:
+  `MSSQL_PASSWORD`, for example through `op run`. It exits non-zero and prints
+  the sqlcmd output if session A cannot take the lock or any session fails:
 
 ```sh
 op run --env-file=sqlserver/compose/.env.<name> -- sqlserver/scenarios/blocking.sh 90
 ```
 
-  Database Observability only samples queries that Query Store already tracks,
-  so run it twice a few minutes apart. Wait events (`wait_event_v2`) appear
-  once each wait ends.
+  Wait events (`wait_event_v2`) are only emitted for queries that Alloy
+  samples, and a new database does not guarantee that. Query Store with
+  `QUERY_CAPTURE_MODE = AUTO` skips queries whose execution count, compile
+  time, or runtime fall below thresholds Microsoft does not publish, so a few
+  cheap executions may never be admitted. Alloy's `query_metrics` collector then
+  tracks only the top 50 queries by total duration in the last hour, and
+  `query_samples` only samples tracked queries. Before the run you want to
+  observe:
+
+  1. Warm up: run `blocking.sh 30`. The blocked executions last as long as the
+     lock is held, which is what lets them rank high.
+  2. Verify admission: connect as `db-o11y` or the RDS master login and run
+     `sqlserver/scenarios/blocking-admission.sql` in `bookstore`. It mirrors
+     Alloy's ranking. If it returns no row, or `within_limit` is `no`, run step 1
+     again (the master login can run `EXEC sp_query_store_flush_db;`, otherwise
+     wait for the 15-minute Query Store flush) and re-check. Do not continue
+     until it shows `within_limit = yes`.
+  3. Confirm Alloy tracks it: look for a `query_association` log line with the
+     same `query_hash` in Loki (`op="query_association"`). Allow a few minutes.
+  4. Run `blocking.sh 90` and look for `wait_event_v2` once the waits end.
+
+  An hour after the last execution the query falls out of Alloy's window, so
+  repeat the warm-up before a later run.
 - `errors.sql` triggers constraint, conversion, overflow, permission, and
   custom errors in `bookstore` and `shipping`, none of them divide by zero:
 

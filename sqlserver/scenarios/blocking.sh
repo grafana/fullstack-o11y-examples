@@ -12,36 +12,71 @@
 # the application login. If they come from 1Password, run through op run:
 #   op run --env-file=sqlserver/compose/.env.<name> -- sqlserver/scenarios/blocking.sh 90
 #
-# Database Observability only samples queries that Query Store already tracks,
-# so run this twice a few minutes apart (flush with sp_query_store_flush_db to
-# speed up the first run's registration). Wait events are emitted when each wait
+# The script exits non-zero, and prints the sqlcmd output, if session A cannot
+# take the lock or any session fails. Samples are only collected for queries
+# that Query Store admitted and Alloy tracks: see "Blocking and error
+# scenarios" in sqlserver/README.md and check with blocking-admission.sql
+# before the run you want to observe. Wait events are emitted when each wait
 # ends, so hold the lock for at least 30 seconds.
 
 set -eu
 
 HOLD="${1:-30}"
 : "${MSSQL_HOST:?set MSSQL_HOST}" "${MSSQL_USER:?set MSSQL_USER}" "${MSSQL_PASSWORD:?set MSSQL_PASSWORD}"
+case "$HOLD" in '' | *[!0-9]*) echo "hold_seconds must be a whole number" >&2; exit 2 ;; esac
 PORT="${MSSQL_PORT:-1433}"
-LOCK_SQL="UPDATE dbo.books_inventory SET stock_quantity = stock_quantity WHERE book_id = 1;"
+UPDATE_SQL="UPDATE dbo.books_inventory SET stock_quantity = stock_quantity WHERE book_id = 1;"
+DELAY="$(printf '%02d:%02d:%02d' $((HOLD / 3600)) $((HOLD % 3600 / 60)) $((HOLD % 60)))"
+OUT="$(mktemp -d)"
+trap 'rm -rf "$OUT"' EXIT
 
+# -b makes sqlcmd exit non-zero on any SQL error or failed connection. Always
+# called in the background: exec makes $! the sqlcmd process itself, so wait
+# returns its exit status and kill stops it.
 run() {
-  SQLCMDPASSWORD="$MSSQL_PASSWORD" sqlcmd -S "$MSSQL_HOST,$PORT" -U "$MSSQL_USER" \
-    -d bookstore -C -l 20 -W "$@"
+  SQLCMDPASSWORD="$MSSQL_PASSWORD" exec sqlcmd -S "$MSSQL_HOST,$PORT" -U "$MSSQL_USER" \
+    -d bookstore -C -b -l 20 -W "$@"
 }
 
-# Session A: take the row lock, keep the connection open, then roll back.
-(
-  printf 'BEGIN TRAN;\n%s\nGO\n' "$LOCK_SQL"
-  sleep "$HOLD"
-  printf 'ROLLBACK;\nGO\n'
-) | run > /dev/null 2>&1 &
-sleep 4
+# Wait for one background session and show its output if it failed.
+reap() { # name pid
+  rc=0
+  wait "$2" || rc=$?
+  [ "$rc" -eq 0 ] && return 0
+  echo "session $1 failed (exit $rc):" >&2
+  sed 's/^/  /' "$OUT/$1.out" >&2
+  return 1
+}
 
-# Sessions B: each one blocks on the same row until A rolls back.
-for _ in 1 2 3; do
-  run -Q "$LOCK_SQL" > /dev/null 2>&1 &
+# Session A: take the lock, announce it, hold it, then roll back.
+run -Q "BEGIN TRAN; $UPDATE_SQL RAISERROR('lock-held', 0, 1) WITH NOWAIT; WAITFOR DELAY '$DELAY'; ROLLBACK;" \
+  > "$OUT/A.out" 2>&1 &
+A_PID=$!
+
+# The other sessions only block once A really holds the lock.
+for _ in $(seq 1 30); do
+  grep -q lock-held "$OUT/A.out" && break
+  kill -0 "$A_PID" 2> /dev/null || break
+  sleep 1
+done
+if ! grep -q lock-held "$OUT/A.out"; then
+  kill "$A_PID" 2> /dev/null || true
+  reap A "$A_PID" 2> /dev/null || true
+  echo "session A did not take the row lock; nothing was blocked. Output:" >&2
+  sed 's/^/  /' "$OUT/A.out" >&2
+  exit 1
+fi
+
+PIDS=""
+for n in B1 B2 B3; do
+  run -Q "$UPDATE_SQL" > "$OUT/$n.out" 2>&1 &
+  PIDS="$PIDS $n:$!"
   sleep 2
 done
 
-wait
+FAILED=0
+for entry in $PIDS A:$A_PID; do
+  reap "${entry%%:*}" "${entry##*:}" || FAILED=1
+done
+[ "$FAILED" -eq 0 ] || exit 1
 echo "blocking scenario done (lock held ${HOLD}s)"
