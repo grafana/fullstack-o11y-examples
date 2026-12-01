@@ -179,11 +179,26 @@ native seed data. Never use `kubectl delete namespace bookstore` to switch.
 
 Alloy receives the existing app traces, metrics, logs, Faro telemetry, and
 profiles. It keeps collectors for the native database and adds a SQL Server
-collector for each selected database. The `query_samples` collector is disabled
-because the monitoring user has database-scoped grants. Query metrics, details,
-schema details, and Query Store explain plans remain available. The SQL Server
-component is experimental and the configurations enable experimental stability.
+collector for each selected database. Alloy 1.22.0 collects query samples and
+wait events with SQL literals redacted by default before forwarding samples to
+Grafana Cloud Loki. Query metrics, details, schema details, and Query Store
+explain plans remain available. The SQL Server component is experimental and
+the configurations enable experimental stability.
 See the [SQL Server component reference](https://grafana.com/docs/alloy/latest/reference/components/database_observability/database_observability.sql_server/).
+
+To opt in to full query sample text for the seeded demo, set
+`disable_query_redaction = true` in `sqlserver/alloy/database.alloy`. This sends
+literal parameter values to Grafana Cloud Loki; use it only with the seeded
+demo data. Restore `false` to enable redaction again.
+
+After either change, regenerate the configuration with the `scripts/swap-db`
+command used to deploy it, and restart Alloy. For Compose, add
+`--force-recreate alloy` to the `up -d --build` action. For Kubernetes, render
+and apply the manifests again, then run:
+
+```sh
+kubectl -n bookstore rollout restart deployment/alloy
+```
 
 Run the shared HTTP contract check against a running stack; it checks catalog
 reads, a checkout, order lookup, and shipment lookup. It creates one demo order:

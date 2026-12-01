@@ -49,7 +49,12 @@ reap() { # name pid
 }
 
 # Session A: take the lock, announce it, hold it, then roll back.
-run -Q "BEGIN TRAN; $UPDATE_SQL RAISERROR('lock-held', 0, 1) WITH NOWAIT; WAITFOR DELAY '$DELAY'; ROLLBACK;" \
+run -Q "BEGIN TRAN;
+$UPDATE_SQL
+IF @@ROWCOUNT = 0 THROW 51001, 'Missing seed row: dbo.books_inventory needs book_id = 1. Run sqlserver/bookstore.sql first.', 1;
+RAISERROR('lock-held', 0, 1) WITH NOWAIT;
+WAITFOR DELAY '$DELAY';
+ROLLBACK;" \
   > "$OUT/A.out" 2>&1 &
 A_PID=$!
 
