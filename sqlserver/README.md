@@ -214,6 +214,18 @@ login; they change no data.
 - `blocking.sql` holds a row lock in one sqlcmd session so a second session
   waits on it (`LCK_M_U`), with a bounded variant that fails with error 1222.
   Run it in two interactive sqlcmd windows; the file explains each step.
+  Or run it in one command with `blocking.sh`, which holds the lock for the
+  given number of seconds (default 30) and starts three sessions that wait on
+  it. Pass the application login in `MSSQL_HOST`, `MSSQL_USER`, and
+  `MSSQL_PASSWORD`, for example through `op run`:
+
+```sh
+op run --env-file=sqlserver/compose/.env.<name> -- sqlserver/scenarios/blocking.sh 90
+```
+
+  Database Observability only samples queries that Query Store already tracks,
+  so run it twice a few minutes apart. Wait events (`wait_event_v2`) appear
+  once each wait ends.
 - `errors.sql` triggers constraint, conversion, overflow, permission, and
   custom errors in `bookstore` and `shipping`, none of them divide by zero:
 
