@@ -2,7 +2,6 @@
 database_observability.sql_server "sqlserver_DATABASE" {
   data_source_name   = sys.env("MSSQL_DATABASE_UPPER_DSN")
   forward_to        = [loki.relabel.sqlserver_DATABASE.receiver]
-  disable_collectors = ["query_samples"]
   cloud_provider {
     aws {
       arn = sys.env("RDS_ARN")
