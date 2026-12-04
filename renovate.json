@@ -78,6 +78,13 @@
       "allowedVersions": "<82"
     },
     {
+      "description": "Cap SQLAlchemy below 2.1 in the Python stacks. opentelemetry-instrumentation-sqlalchemy (0.65b0 and 0.66b2) declares sqlalchemy < 2.1.0; on 2.1.x the instrumentor logs a DependencyConflict and silently skips instrumentation, so SQLCommenter adds no traceparent comment and trace-to-query-sample linkage breaks. Remove this cap once the instrumentation supports SQLAlchemy 2.1.",
+      "matchManagers": ["pip_requirements", "pip-compile", "pep621", "poetry"],
+      "matchFileNames": ["sqlserver/stacks/python/**", "python/docker-compose/**"],
+      "matchPackageNames": ["SQLAlchemy"],
+      "allowedVersions": "<2.1"
+    },
+    {
       "description": "Lockstep: vite and @vitejs/plugin-react must bump together on majors. @vitejs/plugin-react's peerDependencies.vite trails vite by a major (e.g. plugin-react v4 peers vite ^4||^5), so bumping vite alone breaks npm's peer-dep resolution (ERESOLVE) at docker build. Grouping both into one major PR — across all 5 language frontends — lets them move together. Placed after the major rule so it keeps automerge:false + needs-manual-review while overriding only the group name; mirrors the vulnerabilityAlerts group so a security-triggered vite major joins the plugin-react major in the same branch.",
       "matchManagers": ["npm"],
       "matchPackageNames": ["vite", "@vitejs/plugin-react"],
