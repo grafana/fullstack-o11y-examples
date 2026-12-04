@@ -4,7 +4,7 @@
 # Adapted from field-eng-appenv-workspace's frontend_o11y_recording_rules.tf.
 # Unlike that reference, Bookstore's Loki stream already carries `service_name`
 # and `deployment_environment` as native indexed labels (confirmed live via
-# `gcx logs query '{kind="measurement"}' --context your-stack`), so these
+# `gcx logs query '{kind="measurement"}' --context your-gcx-context`), so these
 # rules group on those directly instead of extracting `app` /
 # `resource_deployment_environment` from the log body via logfmt.
 #

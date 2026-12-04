@@ -21,9 +21,10 @@ terraform init
 terraform validate
 
 # Replace these examples with your stack URL and Bookstore FaroApp ID.
-# Find the ID with: gcx frontend apps list --context your-stack
+# Find the ID with: gcx frontend apps list --context your-gcx-context
 export TF_VAR_grafana_url="https://your-stack.grafana.net/"
 export TF_VAR_faro_app_id="12345"
+# (or copy terraform.tfvars.example to terraform.tfvars and edit it)
 
 # Auth: a Grafana Cloud token for your stack with alerting-rule write scope.
 # Never write this to a file — export it for this shell session only:
@@ -39,7 +40,7 @@ fi
 # Terraform will create both resources during apply.
 FOLDERS_JSON=$(curl -fsS -H "Authorization: Bearer $TF_VAR_grafana_auth" \
   "${TF_VAR_grafana_url%/}/api/folders") || {
-  echo "Folder lookup failed; check that the token is valid for your Grafana Cloud stack."
+  echo "Folder lookup failed; check that the token is valid for your stack."
   exit 1
 }
 
@@ -72,12 +73,12 @@ terraform apply tfplan       # only if plan shows a real, intended change
 ## Verifying it worked
 
 After `apply`, wait 5-15 minutes for recording-rule evaluation and KG entity
-refresh lag, then run the commands below. Replace `your-stack` with the name
+refresh lag, then run the commands below. Replace `your-gcx-context` with the name
 of your configured gcx context:
 
 ```sh
-gcx kg entities list --type Frontend --context your-stack
-gcx kg entities query "MATCH (f:Frontend {name:\"Bookstore\"})-[r]-(x) RETURN f, r, x" --context your-stack
+gcx kg entities list --type Frontend --context your-gcx-context
+gcx kg entities query "MATCH (f:Frontend {name:\"Bookstore\"})-[r]-(x) RETURN f, r, x" --context your-gcx-context
 ```
 
 A `Frontend` entity named `Bookstore` should now exist, and (if the CALLS

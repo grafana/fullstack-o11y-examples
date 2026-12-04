@@ -1,6 +1,11 @@
 variable "grafana_url" {
   description = "Grafana Cloud stack URL, for example https://<your-stack>.grafana.net/."
   type        = string
+
+  validation {
+    condition     = startswith(var.grafana_url, "https://")
+    error_message = "grafana_url must start with https://."
+  }
 }
 
 variable "grafana_auth" {
@@ -18,13 +23,13 @@ variable "grafana_auth" {
 }
 
 variable "faro_app_id" {
-  description = "Bookstore FaroApp id in your Grafana Cloud stack (gcx frontend apps list --context your-stack)."
+  description = "Bookstore FaroApp id (gcx frontend apps list --context your-gcx-context)."
   type        = string
 }
 
 variable "faro_app_name" {
   description = <<-EOT
-    Bookstore FaroApp name in your Grafana Cloud stack. Matches the `service_name` Loki
+    Bookstore FaroApp name. Matches the `service_name` Loki
     label on Faro logs and the `client` / `asserts_relation_src_service`
     label on the traces_service_graph_request_total metric.
   EOT
