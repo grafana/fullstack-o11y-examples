@@ -1,10 +1,10 @@
 # Frontend Observability -> Knowledge Graph recording rules for the Bookstore
-# FaroApp (wcalldemo, app id var.faro_app_id, name var.faro_app_name).
+# FaroApp (app id var.faro_app_id, name var.faro_app_name).
 #
 # Adapted from field-eng-appenv-workspace's frontend_o11y_recording_rules.tf.
 # Unlike that reference, Bookstore's Loki stream already carries `service_name`
 # and `deployment_environment` as native indexed labels (confirmed live via
-# `gcx logs query '{kind="measurement"}' --context wcalldemo`), so these
+# `gcx logs query '{kind="measurement"}' --context <your-stack>`), so these
 # rules group on those directly instead of extracting `app` /
 # `resource_deployment_environment` from the log body via logfmt.
 #

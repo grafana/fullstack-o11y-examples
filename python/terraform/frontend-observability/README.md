@@ -2,13 +2,13 @@
 
 Provisions the Grafana-managed recording rules that make Grafana Cloud's
 Knowledge Graph discover a `Frontend` entity for the Bookstore FaroApp in
-`wcalldemo`, and let its CALLS edge to the backend services resolve. See
+your Grafana Cloud stack, and let its CALLS edge to the backend services resolve. See
 comments in `recording_rules.tf` for how each rule was adapted from the
 working reference example.
 
 ## Usage
 
-⚠️ **The folder and rule group below may already exist in `wcalldemo`** (see
+⚠️ **The folder and rule group below may already exist in your Grafana Cloud stack** (see
 "What this creates"). `terraform.tfstate` is gitignored on purpose — state
 files can carry sensitive data and shouldn't live in git — but that means a
 fresh clone has no record of existing resources. Use this flow so Terraform
@@ -20,12 +20,16 @@ cd python/terraform/frontend-observability
 terraform init
 terraform validate
 
-# Auth: a Grafana Cloud token for wcalldemo with alerting-rule write scope.
+# Your stack URL and the Bookstore FaroApp id (gcx frontend apps list):
+export TF_VAR_grafana_url=https://<your-stack>.grafana.net/
+export TF_VAR_faro_app_id=<faro-app-id>
+
+# Auth: a Grafana Cloud token for your stack with alerting-rule write scope.
 # Never write this to a file — export it for this shell session only:
-export TF_VAR_grafana_auth=$(grep '^GRAFANA_SERVICE_ACCOUNT_TOKEN=' ../../docker-compose/.env.wcalldemo | cut -d= -f2-)
+export TF_VAR_grafana_auth=$(grep '^GRAFANA_SERVICE_ACCOUNT_TOKEN=' ../../docker-compose/.env | cut -d= -f2-)
 
 if [ -z "$TF_VAR_grafana_auth" ]; then
-  echo "TF_VAR_grafana_auth is empty; check ../../docker-compose/.env.wcalldemo"
+  echo "TF_VAR_grafana_auth is empty; check ../../docker-compose/.env"
   exit 1
 fi
 
@@ -33,8 +37,8 @@ fi
 # your local state instead of creating new ones. If the folder is not found,
 # Terraform will create both resources during apply.
 FOLDERS_JSON=$(curl -fsS -H "Authorization: Bearer $TF_VAR_grafana_auth" \
-  https://wcalldemo.grafana.net/api/folders) || {
-  echo "Folder lookup failed; check that the token is valid for wcalldemo."
+  "${TF_VAR_grafana_url%/}/api/folders") || {
+  echo "Folder lookup failed; check that the token is valid for your Grafana Cloud stack."
   exit 1
 }
 
@@ -70,8 +74,8 @@ After `apply`, wait 5-15 minutes for recording-rule evaluation and KG entity
 refresh lag, then:
 
 ```sh
-gcx kg entities list --type Frontend --context wcalldemo
-gcx kg entities query "MATCH (f:Frontend {name:\"Bookstore\"})-[r]-(x) RETURN f, r, x" --context wcalldemo
+gcx kg entities list --type Frontend --context <your-stack>
+gcx kg entities query "MATCH (f:Frontend {name:\"Bookstore\"})-[r]-(x) RETURN f, r, x" --context <your-stack>
 ```
 
 A `Frontend` entity named `Bookstore` should now exist, and (if the CALLS
