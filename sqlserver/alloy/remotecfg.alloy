@@ -1,5 +1,5 @@
 // Local bootstrap; SQL Server collectors are assigned by Fleet Management.
-// scripts/swap-db replaces REPLACEMENT with mysql, postgres, or both.
+// scripts/swap-db fills in database_selection (mysql, postgres, or both).
 remotecfg {
   id  = sys.env("GCLOUD_FM_COLLECTOR_ID")
   url = sys.env("GCLOUD_FM_URL")

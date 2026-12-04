@@ -27,7 +27,7 @@ def secret_env(keys):
 
 def render_kubernetes(args):
     base = ROOT / args.language / "k8s"
-    mode = getattr(args, "alloy_config", "local")
+    mode = args.alloy_config
     deployment = "kubernetes-fleet" if mode == "fleet" else "kubernetes"
     directory = generated_directory(args.language, args.replacement, deployment)
     if mode == "fleet":
@@ -75,7 +75,7 @@ def make_patches(args, directory):
         write_json(directory / filename, deployment_patch(name, container))
         patches.append(filename)
     keys = ["MSSQL_HOST", "MSSQL_PORT", "RDS_ARN"]
-    if getattr(args, "alloy_config", "local") == "fleet":
+    if args.alloy_config == "fleet":
         keys.extend(FLEET_ENVIRONMENT)
     for database in selected_databases(args.replacement):
         keys.extend((f"MSSQL_{database.upper()}_DB", f"MSSQL_{database.upper()}_DSN"))
