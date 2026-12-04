@@ -14,11 +14,11 @@ gunicorn==26.2.0
 # no SQLCommenter comment (traceparent) reaches SQL Server and trace<->query-sample
 # linkage breaks. Renovate is capped to < 2.1 in renovate.json.
 SQLAlchemy==2.0.58
-opentelemetry-sdk==1.44.0
-opentelemetry-exporter-otlp-proto-grpc==1.44.0
-opentelemetry-instrumentation-flask==0.65b0
-opentelemetry-instrumentation-requests==0.65b0
-opentelemetry-instrumentation-sqlalchemy==0.65b0
+opentelemetry-sdk==1.45.3
+opentelemetry-exporter-otlp-proto-grpc==1.45.3
+opentelemetry-instrumentation-flask==0.66b3
+opentelemetry-instrumentation-requests==0.66b3
+opentelemetry-instrumentation-sqlalchemy==0.66b3
 # Pyroscope continuous profiling (CPU/memory samplers + OTel span processor). Installed
 # in every image but a no-op unless PYROSCOPE_SERVER_ADDRESS is set — see
 # common/pyroscope_setup.py.
