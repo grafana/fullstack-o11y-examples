@@ -52,9 +52,9 @@ database selection. Options after the selection are Docker Compose arguments:
 For a 1Password-backed env file:
 
 ```sh
-op run --env-file=sqlserver/compose/.env.wcalldemo -- \
+op run --env-file=sqlserver/compose/.env -- \
   ./scripts/swap-db compose \
-  --env-file sqlserver/compose/.env.wcalldemo \
+  --env-file sqlserver/compose/.env \
   --alloy-config fleet python both up -d --build
 ```
 
