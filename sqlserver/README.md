@@ -175,6 +175,13 @@ the normal manifests: delete the old Deployments/Services and replaced database
 StatefulSets before applying the selection. Keep PVCs if you want to retain the
 native seed data. Never use `kubectl delete namespace bookstore` to switch.
 
+## Optional: manage SQL Server collection with Fleet Management
+
+The default uses local collectors from `alloy/database.alloy`. To let users
+enable or disable SQL Server collection in Grafana Cloud, choose
+`--alloy-config fleet`. See the [Fleet Management setup](alloy/README.md) for
+credentials, Compose and Kubernetes commands, pipeline assignment, and verification.
+
 ## Observability and verification
 
 Alloy receives the existing app traces, metrics, logs, Faro telemetry, and
