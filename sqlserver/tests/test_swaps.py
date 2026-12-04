@@ -28,12 +28,13 @@ class SwapTests(unittest.TestCase):
                 check=True, capture_output=True, text=True)
             original = json.loads(result.stdout)
             for replacement in REPLACEMENTS:
-                with self.subTest(language=language, replacement=replacement):
-                    self.check_compose(original, language, replacement)
+                for mode in ("local", "fleet"):
+                    with self.subTest(language=language, replacement=replacement, mode=mode):
+                        self.check_compose(original, language, replacement, mode)
 
-    def check_compose(self, original, language, replacement):
+    def check_compose(self, original, language, replacement, mode):
         with tempfile.TemporaryDirectory() as directory:
-            model = swap_model(original, language, replacement, Path(directory))
+            model = swap_model(original, language, replacement, Path(directory), mode)
             services = model["services"]
             self.assertEqual("mysql" in services, replacement == "postgres")
             self.assertEqual("postgres" in services, replacement == "mysql")
@@ -46,33 +47,44 @@ class SwapTests(unittest.TestCase):
             for key in ("build", "ports", "depends_on", "environment"):
                 self.assertEqual(services["frontend"].get(key), original["services"]["frontend"].get(key))
             text = (Path(directory) / "config.alloy").read_text()
-            self.check_collectors(text, replacement)
+            self.check_collectors(text, replacement, mode)
+            if mode == "fleet":
+                pipeline = (Path(directory) / "fleet-pipeline.alloy").read_text()
+                self.check_sqlserver_collectors(pipeline, replacement)
             self.assertNotIn("MSSQL_PASSWORD", services["alloy"]["environment"])
+            self.assertEqual("GCLOUD_FM_URL" in services["alloy"]["environment"], mode == "fleet")
             path = Path(directory) / "compose.json"
             path.write_text(json.dumps(model))
             subprocess.run(["docker", "compose", "-f", str(path), "config",
                             "--no-interpolate", "--quiet"], check=True, capture_output=True)
 
-    def check_collectors(self, text, replacement):
+    def check_collectors(self, text, replacement, mode="local"):
         self.assertEqual('database_observability.mysql "' in text, replacement == "postgres")
         self.assertEqual('database_observability.postgres "' in text, replacement == "mysql")
-        for database in ("bookstore", "shipping"):
-            self.assertEqual(f'database_observability.sql_server "sqlserver_{database}"' in text,
-                             database in selected_databases(replacement))
+        self.check_sqlserver_collectors(text, replacement if mode == "local" else None)
+        self.assertEqual("remotecfg {" in text, mode == "fleet")
         self.assertEqual('loki.source.' in text and '"postgres_logs"' in text,
                          replacement == "mysql")
+
+    def check_sqlserver_collectors(self, text, replacement):
+        databases = selected_databases(replacement) if replacement else []
+        for database in ("bookstore", "shipping"):
+            self.assertEqual(f'database_observability.sql_server "sqlserver_{database}"' in text,
+                             database in databases)
 
     def test_kubernetes_matrix(self):
         for language in LANGUAGES:
             for replacement in REPLACEMENTS:
-                with self.subTest(language=language, replacement=replacement):
-                    self.check_kubernetes(language, replacement)
+                for mode in ("local", "fleet"):
+                    with self.subTest(language=language, replacement=replacement, mode=mode):
+                        self.check_kubernetes(language, replacement, mode)
 
-    def check_kubernetes(self, language, replacement):
+    def check_kubernetes(self, language, replacement, mode):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "deployment.yaml"
             args = argparse.Namespace(language=language, replacement=replacement,
-                                      registry="example.invalid/demo", tag="test", output=str(path))
+                                      registry="example.invalid/demo", tag="test", output=str(path),
+                                      alloy_config=mode)
             render_kubernetes(args)
             documents = list(yaml.safe_load_all(path.read_text()))
             self.assertFalse(any(d["kind"] in ("Namespace", "Secret") for d in documents))
@@ -83,7 +95,7 @@ class SwapTests(unittest.TestCase):
                 if document["kind"] == "Deployment":
                     self.check_deployment(document, language, replacement)
                 if document["kind"] == "ConfigMap" and document["metadata"]["name"] == "alloy-config":
-                    self.check_collectors(document["data"]["config.alloy"], replacement)
+                    self.check_collectors(document["data"]["config.alloy"], replacement, mode)
 
     def check_deployment(self, document, language, replacement):
         name = document["metadata"]["name"]

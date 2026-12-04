@@ -42,7 +42,16 @@ def image_name(language, service, registry="", tag="sqlserver"):
     return f"{prefix}bookstore-{language}/{service}:{tag}"
 
 
-def render_alloy(original, replacement):
+def database_collectors(replacement):
+    template = (ROOT / "sqlserver/alloy/database.alloy").read_text()
+    return "\n".join(template.replace("DATABASE_UPPER", database.upper())
+                     .replace("DATABASE", database)
+                     for database in selected_databases(replacement))
+
+
+def render_alloy(original, replacement, alloy_config="local"):
+    if alloy_config not in ("local", "fleet"):
+        raise ValueError("Alloy configuration must be local or fleet")
     mysql = re.search(r"^// ── MySQL .*?$", original, re.MULTILINE)
     postgres = re.search(r"^// ── PostgreSQL .*?$", original, re.MULTILINE)
     if not mysql or not postgres:
@@ -53,19 +62,20 @@ def render_alloy(original, replacement):
         sections.append(original[mysql.start():postgres.start()])
     if replacement == "mysql":
         sections.append(original[postgres.start():])
-    template = (ROOT / "sqlserver/alloy/database.alloy").read_text()
-    for database in selected_databases(replacement):
-        sections.append(template.replace("DATABASE_UPPER", database.upper())
-                        .replace("DATABASE", database))
+    if alloy_config == "fleet":
+        bootstrap = (ROOT / "sqlserver/alloy/remotecfg.alloy").read_text()
+        sections.append(bootstrap.replace("REPLACEMENT", replacement))
+    else:
+        sections.append(database_collectors(replacement))
     return header + "\n".join(sections)
 
 
-def kubernetes_alloy(language, replacement):
+def kubernetes_alloy(language, replacement, alloy_config="local"):
     config = (ROOT / language / "k8s/alloy/configmap.yaml").read_text()
     marker = "  config.alloy: |\n"
     if marker not in config:
         raise ValueError("Expected config.alloy block in the base ConfigMap")
-    return render_alloy(textwrap.dedent(config.split(marker, 1)[1]), replacement)
+    return render_alloy(textwrap.dedent(config.split(marker, 1)[1]), replacement, alloy_config)
 
 
 def generated_directory(language, replacement, deployment):

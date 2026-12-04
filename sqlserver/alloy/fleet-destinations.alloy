@@ -1,0 +1,21 @@
+// Fleet pipelines are self-contained; they cannot use local config receivers.
+// Credentials are read on the collector, never embedded in the uploaded pipeline.
+loki.write "sqlserver_fleet" {
+  endpoint {
+    url = sys.env("GCLOUD_LOKI_URL")
+    basic_auth {
+      username = sys.env("GCLOUD_LOKI_USERNAME")
+      password = sys.env("GCLOUD_LOKI_PASSWORD")
+    }
+  }
+}
+
+prometheus.remote_write "sqlserver_fleet" {
+  endpoint {
+    url = sys.env("GCLOUD_PROMETHEUS_URL")
+    basic_auth {
+      username = sys.env("GCLOUD_PROMETHEUS_USERNAME")
+      password = sys.env("GCLOUD_PROMETHEUS_PASSWORD")
+    }
+  }
+}

@@ -17,6 +17,9 @@ def parser():
         command.add_argument("language", choices=LANGUAGES)
         command.add_argument("replacement", choices=REPLACEMENTS,
                              help="Replace MySQL, PostgreSQL, or both with SQL Server RDS")
+        if name != "build":
+            command.add_argument("--alloy-config", choices=("local", "fleet"), default="local",
+                                 help="Configure SQL Server collection locally or through Fleet Management")
         if name == "compose":
             command.add_argument("--env-file", default=os.environ.get("BOOKSTORE_ENV_FILE"))
             command.add_argument("command", nargs=argparse.REMAINDER)

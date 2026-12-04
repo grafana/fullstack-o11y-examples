@@ -11,6 +11,7 @@ from common import (
     selected_services,
     write_json,
 )
+from fleet import FLEET_ENVIRONMENT, write_fleet_pipeline
 
 
 def deployment_patch(name, container):
@@ -26,7 +27,11 @@ def secret_env(keys):
 
 def render_kubernetes(args):
     base = ROOT / args.language / "k8s"
-    directory = generated_directory(args.language, args.replacement, "kubernetes")
+    mode = args.alloy_config
+    deployment = "kubernetes-fleet" if mode == "fleet" else "kubernetes"
+    directory = generated_directory(args.language, args.replacement, deployment)
+    if mode == "fleet":
+        write_fleet_pipeline(directory, args.replacement)
     excluded = {"00-namespace-config.yaml", "alloy/configmap.yaml"}
     engines = ("mysql", "postgres") if args.replacement == "both" else (args.replacement,)
     resources = [str(p) for p in sorted(base.rglob("*.yaml"))
@@ -34,7 +39,7 @@ def render_kubernetes(args):
                  and str(p.relative_to(base)) not in excluded]
     configmap = {"apiVersion": "v1", "kind": "ConfigMap",
                  "metadata": {"name": "alloy-config", "namespace": "bookstore"},
-                 "data": {"config.alloy": kubernetes_alloy(args.language, args.replacement)}}
+                 "data": {"config.alloy": kubernetes_alloy(args.language, args.replacement, mode)}}
     write_json(directory / "alloy-config.json", configmap)
     resources.append("alloy-config.json")
     patches = make_patches(args, directory)
@@ -70,6 +75,8 @@ def make_patches(args, directory):
         write_json(directory / filename, deployment_patch(name, container))
         patches.append(filename)
     keys = ["MSSQL_HOST", "MSSQL_PORT", "RDS_ARN"]
+    if args.alloy_config == "fleet":
+        keys.extend(FLEET_ENVIRONMENT)
     for database in selected_databases(args.replacement):
         keys.extend((f"MSSQL_{database.upper()}_DB", f"MSSQL_{database.upper()}_DSN"))
     sources = [{"secretRef": {"name": "grafana-cloud"}}]

@@ -15,6 +15,7 @@ from common import (
     selected_services,
     write_json,
 )
+from fleet import FLEET_ENVIRONMENT, write_fleet_pipeline
 
 
 def sqlserver_environment():
@@ -41,11 +42,11 @@ def replace_app(service, language, name, replacement):
             "${MSSQL_HOST}:${MSSQL_PORT:-1433}=rds-sqlserver")
 
 
-def replace_alloy(alloy, directory, replacement):
+def replace_alloy(alloy, directory, replacement, alloy_config):
     original = Path(next(v["source"] for v in alloy["volumes"]
                          if v["target"] == "/etc/alloy/config.alloy")).read_text()
     config = directory / "config.alloy"
-    config.write_text(render_alloy(original, replacement))
+    config.write_text(render_alloy(original, replacement, alloy_config))
     os.chmod(config, 0o644)
     for volume in alloy["volumes"]:
         if volume["target"] == "/etc/alloy/config.alloy":
@@ -59,12 +60,16 @@ def replace_alloy(alloy, directory, replacement):
         del metadata[key]
     environment.update(metadata)
     environment["RDS_ARN"] = "${RDS_ARN:?Set RDS_ARN in your env file}"
+    if alloy_config == "fleet":
+        environment.update({key: "${" + key + ":?Set " + key + " for Fleet Management}"
+                            for key in FLEET_ENVIRONMENT})
+        write_fleet_pipeline(directory, replacement)
     for database in selected_databases(replacement):
         key = f"MSSQL_{database.upper()}_DSN"
         environment[key] = "${" + key + ":?Set the URL-encoded collector DSN}"
 
 
-def swap_model(original, language, replacement, directory):
+def swap_model(original, language, replacement, directory, alloy_config="local"):
     model = copy.deepcopy(original)
     services = model["services"]
     # Compose 2.15 emits null defaults that its own input schema rejects.
@@ -74,7 +79,7 @@ def swap_model(original, language, replacement, directory):
                 service.pop(key, None)
     for name in selected_services(replacement):
         replace_app(services[name], language, name, replacement)
-    replace_alloy(services["alloy"], directory, replacement)
+    replace_alloy(services["alloy"], directory, replacement, alloy_config)
     engines = ("mysql", "postgres") if replacement == "both" else (replacement,)
     for engine in engines:
         services.pop(engine)
@@ -99,8 +104,10 @@ def run_compose(args):
     base = command + ["-f", str(stack / "docker-compose.yml")]
     result = subprocess.run(base + ["config", "--no-interpolate", "--format", "json"],
                             check=True, text=True, capture_output=True)
-    directory = generated_directory(args.language, args.replacement, "compose")
-    model = swap_model(json.loads(result.stdout), args.language, args.replacement, directory)
+    deployment = "compose-fleet" if args.alloy_config == "fleet" else "compose"
+    directory = generated_directory(args.language, args.replacement, deployment)
+    model = swap_model(json.loads(result.stdout), args.language, args.replacement, directory,
+                       args.alloy_config)
     path = directory / "compose.json"
     write_json(path, model)
     action = args.command or ["up", "--build", "-d"]

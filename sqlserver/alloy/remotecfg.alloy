@@ -1,0 +1,21 @@
+// Local bootstrap; SQL Server collectors are assigned by Fleet Management.
+// scripts/swap-db fills in database_selection (mysql, postgres, or both).
+remotecfg {
+  id  = sys.env("GCLOUD_FM_COLLECTOR_ID")
+  url = sys.env("GCLOUD_FM_URL")
+
+  basic_auth {
+    username = sys.env("GCLOUD_FM_USERNAME")
+    password = sys.env("GCLOUD_RW_API_KEY")
+  }
+
+  poll_frequency = "1m"
+  attributes = {
+    "app"                = "bookstore",
+    "group"              = "sqlserver",
+    "db_o11y"            = "disabled",
+    "database_selection" = "REPLACEMENT",
+    "environment"        = sys.env("ASSERTS_ENV"),
+    "site"               = sys.env("ASSERTS_SITE"),
+  }
+}

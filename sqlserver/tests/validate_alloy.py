@@ -9,14 +9,20 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "sqlserver/tools"))
 from common import ALLOY_IMAGE, LANGUAGES, REPLACEMENTS, kubernetes_alloy, render_alloy
+from fleet import fleet_pipeline
 
 
 def configurations():
     for language in LANGUAGES:
         original = (ROOT / language / "docker-compose/alloy/config.alloy").read_text()
         for replacement in REPLACEMENTS:
-            yield f"{language}-{replacement}-compose.alloy", render_alloy(original, replacement)
-            yield f"{language}-{replacement}-kubernetes.alloy", kubernetes_alloy(language, replacement)
+            for mode in ("local", "fleet"):
+                yield (f"{language}-{replacement}-{mode}-compose.alloy",
+                       render_alloy(original, replacement, mode))
+                yield (f"{language}-{replacement}-{mode}-kubernetes.alloy",
+                       kubernetes_alloy(language, replacement, mode))
+    for replacement in REPLACEMENTS:
+        yield f"fleet-pipeline-{replacement}.alloy", fleet_pipeline(replacement)
 
 
 def test_environment(text):
