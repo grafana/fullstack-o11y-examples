@@ -24,7 +24,9 @@ terraform validate
 # Find the ID with: gcx frontend apps list --context your-gcx-context
 export TF_VAR_grafana_url="https://your-stack.grafana.net/"
 export TF_VAR_faro_app_id="12345"
-# (or copy terraform.tfvars.example to terraform.tfvars and edit it)
+# These exports are required for this walkthrough: the folder lookup below reads
+# TF_VAR_grafana_url from the shell. A terraform.tfvars file (see
+# terraform.tfvars.example) supplies inputs to Terraform only, not to curl.
 
 # Auth: a Grafana Cloud token for your stack with alerting-rule write scope.
 # Never write this to a file — export it for this shell session only:
