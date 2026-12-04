@@ -20,9 +20,10 @@ cd python/terraform/frontend-observability
 terraform init
 terraform validate
 
-# Your stack URL and the Bookstore FaroApp id (gcx frontend apps list):
-export TF_VAR_grafana_url=https://<your-stack>.grafana.net/
-export TF_VAR_faro_app_id=<faro-app-id>
+# Replace these examples with your stack URL and Bookstore FaroApp ID.
+# Find the ID with: gcx frontend apps list --context your-stack
+export TF_VAR_grafana_url="https://your-stack.grafana.net/"
+export TF_VAR_faro_app_id="12345"
 
 # Auth: a Grafana Cloud token for your stack with alerting-rule write scope.
 # Never write this to a file — export it for this shell session only:
@@ -71,11 +72,12 @@ terraform apply tfplan       # only if plan shows a real, intended change
 ## Verifying it worked
 
 After `apply`, wait 5-15 minutes for recording-rule evaluation and KG entity
-refresh lag, then:
+refresh lag, then run the commands below. Replace `your-stack` with the name
+of your configured gcx context:
 
 ```sh
-gcx kg entities list --type Frontend --context <your-stack>
-gcx kg entities query "MATCH (f:Frontend {name:\"Bookstore\"})-[r]-(x) RETURN f, r, x" --context <your-stack>
+gcx kg entities list --type Frontend --context your-stack
+gcx kg entities query "MATCH (f:Frontend {name:\"Bookstore\"})-[r]-(x) RETURN f, r, x" --context your-stack
 ```
 
 A `Frontend` entity named `Bookstore` should now exist, and (if the CALLS

@@ -49,11 +49,12 @@ which applies equally here since the state is shared.
 ## Verifying it worked
 
 After `apply`, wait 5-15 minutes for recording-rule evaluation and KG entity
-refresh lag, then:
+refresh lag, then run the commands below. Replace `your-stack` with the name
+of your configured gcx context:
 
 ```sh
-gcx kg entities list --type Frontend --context <your-stack>
-gcx kg entities query "MATCH (f:Frontend {name:\"Bookstore\"})-[r]-(x) RETURN f, r, x" --context <your-stack>
+gcx kg entities list --type Frontend --context your-stack
+gcx kg entities query "MATCH (f:Frontend {name:\"Bookstore\"})-[r]-(x) RETURN f, r, x" --context your-stack
 ```
 
 A `Frontend` entity named `Bookstore` should now exist, and (if the CALLS

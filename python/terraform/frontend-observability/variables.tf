@@ -18,7 +18,7 @@ variable "grafana_auth" {
 }
 
 variable "faro_app_id" {
-  description = "Bookstore FaroApp id in your Grafana Cloud stack (gcx frontend apps list --context <your-stack>)."
+  description = "Bookstore FaroApp id in your Grafana Cloud stack (gcx frontend apps list --context your-stack)."
   type        = string
 }
 
