@@ -44,9 +44,9 @@ otelcol.processor.batch "default" {
 // ─── Metrics → Grafana Cloud Prometheus ─────────────────────────────────────
 // No asserts_env/asserts_site external_labels here — this stack's Knowledge
 // Graph env/site scope comes from Grafana Cloud's own UI instead. In
-// wcalldemo: Asserts app → Configuration → Connect Environment → Prometheus,
+// your Grafana Cloud stack: Asserts app → Configuration → Connect Environment → Prometheus,
 // "Additional frameworks knowledge graph settings" section
-// (https://wcalldemo.grafana.net/a/grafana-asserts-app/configuration/connect-env/prometheus)
+// (https://<your-stack>.grafana.net/a/grafana-asserts-app/configuration/connect-env/prometheus)
 // is configured to map the `environment` label to the Environment label
 // (asserts_env) and the `site` label to the Cloud region label (asserts_site)
 // for every metric on this stack. So raw metrics only need to carry plain

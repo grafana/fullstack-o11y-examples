@@ -1,0 +1,5 @@
+# Optional: inputs for Terraform only. The README's shell steps (folder lookup)
+# still need TF_VAR_grafana_url exported. The auth token is not set here;
+# export TF_VAR_grafana_auth instead (see README.md).
+grafana_url = "https://your-stack.grafana.net/"
+faro_app_id = "12345"

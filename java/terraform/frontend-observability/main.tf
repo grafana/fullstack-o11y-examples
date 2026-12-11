@@ -1,6 +1,6 @@
 # ⚠️  SHARED RESOURCE — READ BEFORE RUNNING TERRAFORM HERE.
 # All 5 language stacks (go, java, nodejs, python, ruby) point their frontend
-# at the SAME wcalldemo FaroApp ("Bookstore", id 4852) — the Frontend/RUM
+# at the SAME Bookstore FaroApp — the Frontend/RUM
 # identity is not per-language. This directory is an identical copy of
 # python/terraform/frontend-observability/, kept here only for consistency
 # with this repo's convention that each language folder is self-contained.
@@ -15,7 +15,7 @@
 #
 # Provisions Grafana-managed recording rules that let Grafana Cloud's
 # Knowledge Graph (Asserts) discover a `Frontend` entity for the Bookstore
-# FaroApp in the `wcalldemo` stack, and (once that entity exists) resolve its
+# FaroApp in your Grafana Cloud stack, and (once that entity exists) resolve its
 # CALLS edge to the backend services it talks to.
 #
 # The Bookstore FaroApp is already correctly registered and already sends
@@ -41,6 +41,6 @@ terraform {
 }
 
 provider "grafana" {
-  url  = "https://wcalldemo.grafana.net/"
+  url  = var.grafana_url
   auth = var.grafana_auth
 }
