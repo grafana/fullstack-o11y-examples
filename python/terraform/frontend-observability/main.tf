@@ -1,6 +1,6 @@
 # Provisions Grafana-managed recording rules that let Grafana Cloud's
 # Knowledge Graph (Asserts) discover a `Frontend` entity for the Bookstore
-# FaroApp in the `wcalldemo` stack, and (once that entity exists) resolve its
+# FaroApp in your Grafana Cloud stack, and (once that entity exists) resolve its
 # CALLS edge to the backend services it talks to.
 #
 # The Bookstore FaroApp is already correctly registered and already sends
@@ -22,6 +22,6 @@ terraform {
 }
 
 provider "grafana" {
-  url  = "https://wcalldemo.grafana.net/"
+  url  = var.grafana_url
   auth = var.grafana_auth
 }

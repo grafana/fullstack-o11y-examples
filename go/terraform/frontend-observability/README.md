@@ -1,8 +1,8 @@
 # Bookstore Frontend Observability → Knowledge Graph recording rules
 
 > **⚠️ Shared resource** — all 5 language stacks point their frontend at the
-> same `wcalldemo` FaroApp ("Bookstore", id 4852); this Terraform has already
-> been applied from
+> same Bookstore FaroApp; if this Terraform has been
+> applied, it was applied from
 > [`python/terraform/frontend-observability/`](../../../python/terraform/frontend-observability/).
 > This copy is here for consistency with this repo's per-language-folder
 > convention, and shares its Terraform state with python's copy (see the
@@ -13,7 +13,7 @@
 
 Provisions the Grafana-managed recording rules that make Grafana Cloud's
 Knowledge Graph discover a `Frontend` entity for the Bookstore FaroApp in
-`wcalldemo`, and let its CALLS edge to the backend services resolve. See
+your Grafana Cloud stack, and let its CALLS edge to the backend services resolve. See
 comments in `recording_rules.tf` for how each rule was adapted from the
 working reference example.
 
@@ -49,11 +49,12 @@ which applies equally here since the state is shared.
 ## Verifying it worked
 
 After `apply`, wait 5-15 minutes for recording-rule evaluation and KG entity
-refresh lag, then:
+refresh lag, then run the commands below. Replace `your-gcx-context` with the name
+of your configured gcx context:
 
 ```sh
-gcx kg entities list --type Frontend --context wcalldemo
-gcx kg entities query "MATCH (f:Frontend {name:\"Bookstore\"})-[r]-(x) RETURN f, r, x" --context wcalldemo
+gcx kg entities list --type Frontend --context your-gcx-context
+gcx kg entities query "MATCH (f:Frontend {name:\"Bookstore\"})-[r]-(x) RETURN f, r, x" --context your-gcx-context
 ```
 
 A `Frontend` entity named `Bookstore` should now exist, and (if the CALLS
