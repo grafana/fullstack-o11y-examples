@@ -1,7 +1,7 @@
 # Filtering variant of otel/opentelemetry-collector-ebpf-profiler:0.166.0.
 # The published image has no filter processor, so it cannot drop profiles from
 # processes outside the bookstore backends before export.
-FROM golang:1.26 AS build
+FROM golang:1.27@sha256:69a66737734b5ce5a8fd0d5f4a6f2cfa052d4c5771d9617947b0603680551deb AS build
 ARG OCB_VERSION=v0.166.0
 RUN go install go.opentelemetry.io/collector/cmd/builder@${OCB_VERSION}
 WORKDIR /src
@@ -11,7 +11,7 @@ WORKDIR /src/_build
 RUN CGO_ENABLED=0 go build -trimpath -tags osusergo,netgo \
     -ldflags '-extldflags=-static' -o /otelcol-ebpf-profiler .
 
-FROM alpine:3.22 AS certs
+FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS certs
 RUN apk --no-cache add ca-certificates
 
 FROM scratch

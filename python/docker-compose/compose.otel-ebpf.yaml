@@ -32,7 +32,7 @@ services:
     networks: [bookstore]
 
   profiles-pyroscope:
-    image: grafana/pyroscope:2.4.4
+    image: grafana/pyroscope:2.5.1@sha256:ffa320ec820b7d0b3c4f043d50c322172a7efad3c66a2eb3e2b3d18b9f58ecbd
     command: [-self-profiling.disable-push=true]
     volumes:
       - profiles_data:/data
@@ -40,7 +40,7 @@ services:
     networks: [bookstore]
 
   profiles-grafana:
-    image: grafana/grafana:13.3.2
+    image: grafana/grafana:13.4.0@sha256:0dcf4655bb133fe9f477dadc16c89b28d3da234b4598221ea693c391ac0d68b2
     environment:
       GF_AUTH_ANONYMOUS_ENABLED: "true"
       GF_AUTH_ANONYMOUS_ORG_ROLE: Editor
