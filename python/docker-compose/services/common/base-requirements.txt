@@ -30,5 +30,5 @@ opentelemetry-instrumentation-sqlalchemy==0.67b1
 # Pyroscope continuous profiling (CPU/memory samplers + OTel span processor). Installed
 # in every image but a no-op unless PYROSCOPE_SERVER_ADDRESS is set — see
 # common/pyroscope_setup.py.
-pyroscope-io==1.4.0
+pyroscope-io==2.0.1
 pyroscope-otel==1.1.0
